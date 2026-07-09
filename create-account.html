@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Créer un compte – Mini Projet JS</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="auth-wrapper">
+  <div class="auth-left">
+    <div class="auth-logo">🎓</div>
+    <h1>Créer un compte</h1>
+    <p>Rejoignez la plateforme ISTA Hay Salam et commencez votre parcours.</p>
+  </div>
+
+  <div class="auth-right" style="overflow-y:auto; padding: 2rem 1rem;">
+    <div class="auth-card" style="max-width:540px;">
+      <h2>Inscription</h2>
+      <p class="subtitle">Tous les champs sont obligatoires.</p>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Nom</label>
+          <input type="text" id="nom" placeholder="Funk">
+        </div>
+        <div class="form-group">
+          <label>Prénom</label>
+          <input type="text" id="prenom" placeholder="Rose">
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Âge</label>
+          <input type="number" id="age" placeholder="20" min="1" max="120">
+        </div>
+        <div class="form-group">
+          <label>Pseudo</label>
+          <input type="text" id="pseudo" placeholder="Kaci_Reilly73">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Email</label>
+        <input type="email" id="email" placeholder="exemple@email.com">
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Pays</label>
+          <input type="text" id="pays" placeholder="Morocco">
+        </div>
+        <div class="form-group">
+          <label>Devise</label>
+          <input type="text" id="devise" placeholder="MAD">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Couleur préférée</label>
+        <select id="couleur">
+          <option value="">-- Choisir --</option>
+          <option value="red">Rouge</option>
+          <option value="blue">Bleu</option>
+          <option value="green">Vert</option>
+          <option value="maroon">Bordeaux</option>
+          <option value="purple">Violet</option>
+          <option value="orange">Orange</option>
+          <option value="teal">Sarcelle</option>
+          <option value="navy">Marine</option>
+          <option value="gold">Or</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>URL Avatar</label>
+        <input type="url" id="avatar" placeholder="https://...">
+      </div>
+
+      <div class="form-group">
+        <label>Photo</label>
+        <input type="url" id="photo" placeholder="https://...">
+      </div>
+
+      <div class="checkbox-group">
+        <input type="checkbox" id="admin">
+        <label for="admin">Compte Admin</label>
+      </div>
+
+      <div class="form-group">
+        <label>Mot de passe</label>
+        <input type="password" id="password" placeholder="••••••••" oninput="checkPassword()">
+        <div class="password-strength">
+          <div class="strength-bar"><div class="strength-fill" id="strengthFill" style="width:0%"></div></div>
+          <span class="strength-text" id="strengthText">Entrez un mot de passe</span>
+        </div>
+        <ul class="pwd-criteria" id="pwdCriteria">
+          <li id="c-upper">Lettre majuscule (A-Z)</li>
+          <li id="c-lower">Lettre minuscule (a-z)</li>
+          <li id="c-digit">Un chiffre (0-9)</li>
+          <li id="c-special">Caractère spécial (!@#$...)</li>
+          <li id="c-length">8 caractères minimum</li>
+        </ul>
+      </div>
+
+      <div class="form-group">
+        <label>Confirmer le mot de passe</label>
+        <input type="password" id="confirm" placeholder="••••••••">
+      </div>
+
+      <button class="btn btn-primary" onclick="handleCreate()">
+        CRÉER LE COMPTE
+      </button>
+
+      <ul class="error-list" id="errorList" style="display:none;"></ul>
+      <div class="alert alert-success" id="successMsg" style="display:none; margin-top:1rem;">
+        ✅ Compte créé ! Redirection vers Login...
+      </div>
+
+      <p style="text-align:center; margin-top:1.2rem; font-size:0.9rem; color:var(--text-muted);">
+        Déjà inscrit ? <a href="login.html" class="link">Se connecter</a>
+      </p>
+    </div>
+  </div>
+</div>
+
+<script>
+  const API = 'https://670ed5b73e7151861655eaa3.mockapi.io/Stagiaire';
+
+  function checkPassword() {
+    const pwd = document.getElementById('password').value;
+    const criteria = {
+      upper: /[A-Z]/.test(pwd),
+      lower: /[a-z]/.test(pwd),
+      digit: /[0-9]/.test(pwd),
+      special: /[^A-Za-z0-9]/.test(pwd),
+      length: pwd.length >= 8
+    };
+
+    document.getElementById('c-upper').className = criteria.upper ? 'ok' : '';
+    document.getElementById('c-lower').className = criteria.lower ? 'ok' : '';
+    document.getElementById('c-digit').className = criteria.digit ? 'ok' : '';
+    document.getElementById('c-special').className = criteria.special ? 'ok' : '';
+    document.getElementById('c-length').className = criteria.length ? 'ok' : '';
+
+    const score = Object.values(criteria).filter(Boolean).length;
+    const fill = document.getElementById('strengthFill');
+    const text = document.getElementById('strengthText');
+    const colors = ['#ef4444','#f97316','#f59e0b','#84cc16','#10b981'];
+    const labels = ['Très faible','Faible','Moyen','Fort','Très fort'];
+    fill.style.width = (score * 20) + '%';
+    fill.style.background = colors[score - 1] || '#e2e8f0';
+    text.textContent = score ? labels[score - 1] : 'Entrez un mot de passe';
+  }
+
+  function validatePassword(pwd) {
+    return /[A-Z]/.test(pwd) && /[a-z]/.test(pwd) && /[0-9]/.test(pwd) && /[^A-Za-z0-9]/.test(pwd) && pwd.length >= 8;
+  }
+
+  function showErrors(errors) {
+    const list = document.getElementById('errorList');
+    list.innerHTML = errors.map(e => `<li>⚠ ${e}</li>`).join('');
+    list.style.display = 'block';
+  }
+
+  async function handleCreate() {
+    document.getElementById('errorList').style.display = 'none';
+    document.getElementById('successMsg').style.display = 'none';
+
+    const fields = {
+      nom: document.getElementById('nom').value.trim(),
+      prenom: document.getElementById('prenom').value.trim(),
+      age: document.getElementById('age').value.trim(),
+      pseudo: document.getElementById('pseudo').value.trim(),
+      email: document.getElementById('email').value.trim(),
+      pays: document.getElementById('pays').value.trim(),
+      devise: document.getElementById('devise').value.trim(),
+      couleur: document.getElementById('couleur').value,
+      avatar: document.getElementById('avatar').value.trim(),
+      photo: document.getElementById('photo').value.trim(),
+      MotDePasse: document.getElementById('password').value,
+      confirm: document.getElementById('confirm').value,
+      admin: document.getElementById('admin').checked
+    };
+
+    const errors = [];
+    Object.entries(fields).forEach(([k, v]) => {
+      if (k !== 'admin' && k !== 'confirm' && !v) {
+        errors.push(`Le champ "${k}" est obligatoire`);
+      }
+    });
+
+    if (fields.MotDePasse && !validatePassword(fields.MotDePasse)) {
+      errors.push('Le mot de passe ne respecte pas les critères de sécurité');
+    }
+
+    if (fields.MotDePasse !== fields.confirm) {
+      errors.push('Les mots de passe ne correspondent pas');
+    }
+
+    if (errors.length) { showErrors(errors); return; }
+
+    const newUser = {
+      nom: fields.nom,
+      prenom: fields.prenom,
+      age: fields.age,
+      pseudo: fields.pseudo,
+      email: fields.email,
+      Pays: fields.pays,
+      Devise: fields.devise,
+      couleur: fields.couleur,
+      avatar: fields.avatar || 'https://ui-avatars.com/api/?name=' + fields.prenom,
+      photo: fields.photo,
+      MotDePasse: fields.MotDePasse,
+      admin: fields.admin
+    };
+
+    try {
+      const res = await fetch(API, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(newUser)
+      });
+      if (res.ok) {
+        document.getElementById('successMsg').style.display = 'block';
+        setTimeout(() => window.location.href = 'login.html', 2000);
+      } else {
+        showErrors(['Erreur lors de la création du compte. Réessayez.']);
+      }
+    } catch (err) {
+      showErrors(['Erreur réseau. Veuillez réessayer.']);
+    }
+  }
+</script>
+</body>
+</html>

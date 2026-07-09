@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login – Mini Projet JS</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="auth-wrapper">
+  <div class="auth-left">
+    <div class="auth-logo">🎓</div>
+    <h1>ISTA Hay Salam</h1>
+    <p>Plateforme de gestion des stagiaires – Module M105 JavaScript</p>
+  </div>
+
+  <div class="auth-right">
+    <div class="auth-card">
+      <h2>Connexion</h2>
+      <p class="subtitle">Bienvenue ! Veuillez vous identifier.</p>
+
+      <div class="form-group">
+        <label for="username">Nom d'utilisateur (pseudo)</label>
+        <input type="text" id="username" placeholder="ex: Kaci_Reilly73">
+      </div>
+
+      <div class="form-group">
+        <label for="password">Mot de passe</label>
+        <input type="password" id="password" placeholder="••••••••">
+      </div>
+
+      <div class="checkbox-group">
+        <input type="checkbox" id="remember">
+        <label for="remember">Se rappeler de moi</label>
+      </div>
+
+      <button class="btn btn-primary" id="loginBtn" onclick="handleLogin()">
+        LOGIN
+      </button>
+
+      <ul class="error-list" id="errorList" style="display:none;"></ul>
+
+      <p style="text-align:center; margin-top:1.2rem; font-size:0.9rem; color:var(--text-muted);">
+        Pas encore inscrit ? <a href="create-account.html" class="link">Créer un compte</a>
+      </p>
+    </div>
+  </div>
+</div>
+
+<script>
+  const API = 'https://670ed5b73e7151861655eaa3.mockapi.io/Stagiaire';
+  let attempts = 0;
+
+ 
+  window.addEventListener('DOMContentLoaded', () => {
+    const saved = localStorage.getItem('rememberedUser');
+    if (saved) {
+      const data = JSON.parse(saved);
+      document.getElementById('username').value = data.username || '';
+      document.getElementById('password').value = data.password || '';
+      document.getElementById('remember').checked = true;
+    }
+  });
+
+  function showErrors(errors) {
+    const list = document.getElementById('errorList');
+    list.innerHTML = errors.map(e => `<li>⚠ ${e}</li>`).join('');
+    list.style.display = 'block';
+  }
+
+  function hideErrors() {
+    document.getElementById('errorList').style.display = 'none';
+  }
+
+  async function handleLogin() {
+    hideErrors();
+    const username = document.getElementById('username').value.trim();
+    const password = document.getElementById('password').value.trim();
+    const remember = document.getElementById('remember').checked;
+    const btn = document.getElementById('loginBtn');
+
+    const errors = [];
+    if (!username) errors.push('Le nom d\'utilisateur est obligatoire');
+    if (!password) errors.push('Le mot de passe est obligatoire');
+    if (errors.length) { showErrors(errors); return; }
+
+    btn.innerHTML = '<span class="spinner"></span> Connexion...';
+    btn.disabled = true;
+
+    try {
+      const res = await fetch(API);
+      const users = await res.json();
+
+      const user = users.find(u =>
+        (u.pseudo === username || u.email === username) &&
+        u.MotDePasse === password
+      );
+
+      if (user) {
+        sessionStorage.setItem('currentUser', JSON.stringify(user));
+        if (remember) {
+          localStorage.setItem('rememberedUser', JSON.stringify({ username, password }));
+        } else {
+          localStorage.removeItem('rememberedUser');
+        }
+        window.location.href = 'layout.html';
+      } else {
+        attempts++;
+        const errs = [`Identifiants incorrects. Tentative ${attempts}/3`];
+        showErrors(errs);
+        if (attempts >= 3) {
+          btn.disabled = true;
+          btn.textContent = 'LOGIN (Désactivé)';
+          btn.style.opacity = '0.4';
+          showErrors([`Trop de tentatives. Le bouton est désactivé.`]);
+          return;
+        }
+        btn.innerHTML = 'LOGIN';
+        btn.disabled = false;
+      }
+    } catch (err) {
+      showErrors(['Erreur réseau. Veuillez réessayer.']);
+      btn.innerHTML = 'LOGIN';
+      btn.disabled = false;
+    }
+  }
+
+  
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Enter') handleLogin();
+  });
+</script>
+</body>
+</html>

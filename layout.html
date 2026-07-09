@@ -1,0 +1,315 @@
+<script>
+const API = 'https://670ed5b73e7151861655eaa3.mockapi.io/Stagiaire';
+
+
+const params = new URLSearchParams(window.location.search);
+const page = params.get('page') || 'accueil';
+
+
+let user = getUser(); 
+if (!user) {
+    user = {
+        id: "1",
+        nom: "Elboualami",
+        prenom: "Aya",
+        pseudo: "Aya_Dev",
+        age: 19,
+        email: "aya@email.com",
+        Pays: "Maroc",
+        admin: true, 
+        couleur: "#2563eb"
+    };
+}
+
+
+const userColor = user.couleur || '#2563eb';
+document.body.style.setProperty('--primary', userColor);
+document.body.style.setProperty('--user-color', userColor);
+
+async function renderPage(p) {
+  const content = document.getElementById('content');
+  if (!content) return; 
+  
+  switch (p) {
+    case 'accueil': await pageAccueil(content); break;
+    case 'profil': pageProfil(content); break;
+    case 'couleur': pageCouleur(content); break;
+    case 'utilisateurs': await pageUtilisateurs(content); break;
+    case 'ajouter': pageAjouter(content); break;
+    case 'demandes': await pageDemandes(content); break;
+    case 'admin-demandes': await pageAdminDemandes(content); break;
+    default: await pageAccueil(content);
+  }
+}
+
+
+async function pageAccueil(content) {
+  let totalUsers = '–';
+  
+ 
+  content.innerHTML = `
+    <div class="welcome-hero">
+      <h1>Bonjour, ${user.prenom} ${user.nom} 👋</h1>
+      <p>Bienvenue sur la plateforme. Connecté en tant que : <strong>${user.admin ? 'Administrateur' : 'Visiteur'}</strong></p>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-number" id="stat-total-users">⏳</div>
+        <div class="stat-label">Utilisateurs inscrits</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number" style="color:var(--success)">${user.admin ? '✓' : '–'}</div>
+        <div class="stat-label">Statut Admin</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number" style="font-size:1.5rem;">
+          <span style="background:${user.couleur};color:white;padding:0.2rem 0.6rem;border-radius:6px;">${user.couleur || 'N/A'}</span>
+        </div>
+        <div class="stat-label">Couleur préférée</div>
+      </div>
+    </div>
+  `;
+
+  
+  try {
+    const res = await fetch(API);
+    if (res.ok) {
+        const users = await res.json();
+        totalUsers = users.length;
+
+        const statBox = document.getElementById('stat-total-users');
+        if (statBox) statBox.innerText = totalUsers;
+    } else {
+        throw new Error('API Error');
+    }
+  } catch(e) {
+    console.log("Erreur Fetch API:", e);
+    const statBox = document.getElementById('stat-total-users');
+    if (statBox) statBox.innerText = '–';
+  }
+}
+
+
+function pageProfil(content) {
+  const fields = [
+    { label: 'Nom', value: user.nom },
+    { label: 'Prénom', value: user.prenom },
+    { label: 'Âge', value: user.age + ' ans' },
+    { label: 'Pseudo', value: user.pseudo },
+    { label: 'Email', value: user.email },
+    { label: 'Pays', value: user.Pays },
+    { label: 'ID', value: user.id },
+    { label: 'Type', value: user.admin ? 'Administrateur' : 'Visiteur' }
+  ];
+
+  content.innerHTML = `
+    <div class="page-title">Mon Profil</div>
+    <div class="card">
+      <div class="profile-header">
+        <img src="${user.avatar || 'https://ui-avatars.com/api/?name=' + user.prenom}" class="profile-avatar" alt="Avatar">
+        <div class="profile-info">
+          <h2>${user.prenom} ${user.nom}</h2>
+          <p>${user.pseudo} · <span class="badge ${user.admin ? 'badge-admin' : 'badge-user'}">${user.admin ? 'Admin' : 'Visiteur'}</span></p>
+        </div>
+      </div>
+      <div class="profile-fields">
+        ${fields.map(f => `<div class="field-item"><div class="field-label">${f.label}</div><div class="field-value">${f.value}</div></div>`).join('')}
+      </div>
+    </div>
+  `;
+}
+
+
+function pageCouleur(content) {
+  if (!user.admin && parseInt(user.age) < 15) {
+    content.innerHTML = `<div class="card" style="text-align:center; padding:2rem;"><h3>🚫 Accès restreint</h3><p>Moins de 15 ans requis.</p></div>`;
+    return;
+  }
+
+  const colors = [
+    { value: 'red', label: 'Rouge' }, { value: '#2563eb', label: 'Bleu' },
+    { value: 'green', label: 'Vert' }, { value: 'purple', label: 'Violet' }
+  ];
+
+  content.innerHTML = `
+    <div class="page-title">Modifier la couleur préférée</div>
+    <div class="card">
+      <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:0.75rem; margin-bottom:1rem;" id="colorGrid">
+        ${colors.map(c => `<div onclick="selectColor('${c.value}', this)" style="cursor:pointer; background:${c.value}; height:40px; color:white; text-align:center; line-height:40px; border-radius:4px;">${c.label}</div>`).join('')}
+      </div>
+      <input type="color" id="customColor" value="${user.couleur}" style="margin-bottom:1rem; display:block;">
+      <div id="colorAlert"></div>
+      <button class="btn btn-primary" onclick="saveColor()">✅ Valider</button>
+    </div>
+  `;
+}
+
+let selectedColor = null;
+function selectColor(color, el) {
+  selectedColor = color;
+  document.querySelectorAll('#colorGrid > div').forEach(d => d.style.border = 'none');
+  el.style.border = '2px solid #000';
+}
+
+async function saveColor() {
+  const color = selectedColor || document.getElementById('customColor').value;
+  const alert = document.getElementById('colorAlert');
+  try {
+    await fetch(`${API}/${user.id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ couleur: color })
+    });
+    user.couleur = color;
+    if (typeof setUser === 'function') setUser(user);
+    document.body.style.setProperty('--primary', color);
+    alert.innerHTML = '<div class="alert alert-success">Couleur mise à jour !</div>';
+  } catch (e) {
+    alert.innerHTML = '<div class="alert alert-error">Erreur de sauvegarde.</div>';
+  }
+}
+
+
+async function pageUtilisateurs(content) {
+  if (!user.admin) return content.innerHTML = '<div class="alert alert-error">Accès refusé.</div>';
+
+  content.innerHTML = `
+    <div class="page-title">Liste des Utilisateurs</div>
+    <div style="margin-bottom:1rem; display:flex; gap:0.75rem;">
+      <button class="btn btn-primary" onclick="renderPage('ajouter')">➕ Ajouter</button>
+      <input type="text" id="searchInput" placeholder="Rechercher..." style="flex:1; padding:0.5rem;" oninput="filterTable()">
+    </div>
+    <div id="tableContainer"></div>
+  `;
+
+  try {
+    const res = await fetch(API);
+    window._allUsers = await res.json();
+    renderTable(window._allUsers);
+  } catch (e) {
+    document.getElementById('tableContainer').innerHTML = 'Erreur.';
+  }
+}
+
+function filterTable() {
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  const filtered = (window._allUsers || []).filter(u => `${u.nom} ${u.prenom} ${u.email}`.toLowerCase().includes(q));
+  renderTable(filtered);
+}
+
+function renderTable(users) {
+  document.getElementById('tableContainer').innerHTML = `
+    <table class="data-table" style="width:100%; border-collapse:collapse;">
+      <thead>
+        <tr><th>Nom</th><th>Email</th><th>Actions</th></tr>
+      </thead>
+      <tbody>
+        ${users.map(u => `
+          <tr>
+            <td>${u.prenom} ${u.nom}</td>
+            <td>${u.email}</td>
+            <td>
+              <button onclick="deleteUser('${u.id}')">🗑</button>
+            </td>
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>
+  `;
+}
+
+async function deleteUser(id) {
+  if (!confirm('Supprimer ?')) return;
+  try {
+    await fetch(`${API}/${id}`, { method: 'DELETE' });
+    pageUtilisateurs(document.getElementById('content'));
+  } catch (e) { alert('Erreur.'); }
+}
+
+
+const DEMANDES_KEY = 'demandes_v1';
+const getDemandes = () => JSON.parse(localStorage.getItem(DEMANDES_KEY) || '[]');
+const saveDemandes = (d) => localStorage.setItem(DEMANDES_KEY, JSON.stringify(d));
+
+async function pageDemandes(content) {
+  content.innerHTML = `
+    <div class="page-title">Mes Demandes</div>
+    <div class="card">
+      <input id="d-titre" placeholder="Titre"><br><br>
+      <textarea id="d-desc" placeholder="Description"></textarea><br><br>
+      <button class="btn btn-primary" onclick="submitDemande()">Soumettre</button>
+    </div>
+    <div id="demandesList"></div>
+  `;
+  renderDemandes(getDemandes().filter(d => d.userId === user.id), 'all');
+}
+
+function renderDemandes(demandes, filter) {
+  const filtered = filter === 'all' ? demandes : demandes.filter(d => d.status === filter);
+  document.getElementById('demandesList').innerHTML = filtered.map(d => `
+    <div class="card" style="margin-top:1rem;">
+      <h4>${d.titre} (Statut: ${d.status})</h4>
+      <p>${d.description}</p>
+    </div>
+  `).join('');
+}
+
+function submitDemande() {
+  const titre = document.getElementById('d-titre').value;
+  const description = document.getElementById('d-desc').value;
+  const d = getDemandes();
+  d.push({ id: Date.now().toString(), userId: user.id, titre, description, status: 'pending', createdAt: new Date() });
+  saveDemandes(d);
+  pageDemandes(document.getElementById('content'));
+}
+
+
+async function pageAdminDemandes(content) {
+  if (!user.admin) return content.innerHTML = 'Accès refusé.';
+  
+  content.innerHTML = `
+    <div class="page-title">Gestion des Demandes (Admin)</div>
+    <div style="margin-bottom:1rem; display:flex; gap:0.5rem;">
+      <button onclick="filterAdminDemandes('all')">Toutes</button>
+      <button onclick="filterAdminDemandes('pending')">⏳ En attente</button>
+    </div>
+    <div id="adminDemandesList"></div>
+  `;
+  filterAdminDemandes('all');
+}
+
+function filterAdminDemandes(status) {
+  const allDemandes = getDemandes().filter(d => d.status !== 'cancelled');
+  const filtered = status === 'all' ? allDemandes : allDemandes.filter(d => d.status === status);
+  
+  document.getElementById('adminDemandesList').innerHTML = filtered.map(d => `
+    <div class="card" style="margin-top:1rem;">
+      <h4>${d.titre} (Par: ${d.userId})</h4>
+      <p>${d.description}</p>
+      <button onclick="changeStatus('${d.id}','approved')">✅ Approuver</button>
+      <button onclick="changeStatus('${d.id}','rejected')">❌ Rejeter</button>
+    </div>
+  `).join('');
+}
+
+function changeStatus(id, status) {
+  const demandes = getDemandes().map(d => d.id === id ? { ...d, status } : d);
+  saveDemandes(demandes);
+  pageAdminDemandes(document.getElementById('content'));
+}
+
+function openModal(html) {
+  document.getElementById('modal').innerHTML = html;
+  document.getElementById('modalOverlay').style.display = 'flex';
+}
+function closeModal(event) {
+  if (!event || event.target === document.getElementById('modalOverlay')) {
+    document.getElementById('modalOverlay').style.display = 'none';
+  }
+}
+
+
+renderLayout(page);
+renderPage(page);
+</script>
